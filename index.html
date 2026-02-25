@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MBZUAI × Mizan — Alumni Intelligence Portal</title>
+<style>
+  :root {
+    --navy:   #1B2B4B;
+    --navy2:  #243559;
+    --navy3:  #2e4170;
+    --gold:   #C9A84C;
+    --gold2:  #e8c97a;
+    --white:  #ffffff;
+    --off:    #f5f3ee;
+    --muted:  #8a9bb5;
+    --border: #2e4170;
+    --teal:   #0d9488;
+    --red:    #dc2626;
+    --green:  #16a34a;
+    --text:   #e8edf5;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--navy); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+
+  /* ── Header ── */
+  .header {
+    background: linear-gradient(135deg, #0f1e36 0%, var(--navy2) 100%);
+    border-bottom: 2px solid var(--gold);
+    padding: 20px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 12px;
+  }
+  .header-left { display: flex; align-items: center; gap: 16px; }
+  .header-logo { font-size: 28px; }
+  .header-title { font-size: 18px; font-weight: 800; color: var(--gold); letter-spacing: 0.5px; }
+  .header-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .header-badge {
+    background: rgba(201,168,76,.15); border: 1px solid var(--gold);
+    color: var(--gold); font-size: 10px; font-weight: 700;
+    padding: 3px 10px; border-radius: 20px; letter-spacing: 1px;
+  }
+  .header-stats { display: flex; gap: 20px; }
+  .stat-pill { text-align: center; }
+  .stat-num { font-size: 22px; font-weight: 900; color: var(--gold); }
+  .stat-label { font-size: 10px; color: var(--muted); }
+
+  /* ── Nav Tabs ── */
+  .nav-tabs {
+    display: flex; gap: 0;
+    background: #0f1e36;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+  }
+  .nav-tab {
+    padding: 14px 28px; font-size: 13px; font-weight: 600; cursor: pointer;
+    border: none; background: none; color: var(--muted);
+    border-bottom: 3px solid transparent;
+    transition: all .2s; white-space: nowrap;
+  }
+  .nav-tab:hover { color: var(--text); }
+  .nav-tab.active { color: var(--gold); border-bottom-color: var(--gold); background: rgba(201,168,76,.05); }
+
+  /* ── Page Panels ── */
+  .page { display: none; padding: 24px 32px; max-width: 1300px; margin: 0 auto; }
+  .page.active { display: block; }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--navy2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px;
+  }
+  .card-title {
+    font-size: 13px; font-weight: 800; color: var(--gold);
+    text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 16px;
+  }
+
+  /* ── Search & Filters ── */
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; align-items: center; }
+  .search-box {
+    flex: 1; min-width: 200px;
+    background: #0f1e36; border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 14px; color: var(--text);
+    font-size: 13px; outline: none;
+  }
+  .search-box:focus { border-color: var(--gold); }
+  .search-box::placeholder { color: var(--muted); }
+  select.filter-select {
+    background: #0f1e36; border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 12px; color: var(--text);
+    font-size: 12px; outline: none; cursor: pointer; min-width: 140px;
+  }
+  select.filter-select:focus { border-color: var(--gold); }
+
+  /* ── Alumni Table ── */
+  .alumni-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .alumni-table th {
+    padding: 10px 14px; text-align: left; font-size: 10px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted);
+    border-bottom: 1px solid var(--border); background: #0f1e36;
+  }
+  .alumni-table td { padding: 12px 14px; border-bottom: 1px solid rgba(46,65,112,.5); vertical-align: middle; }
+  .alumni-table tr:hover td { background: rgba(201,168,76,.04); cursor: pointer; }
+  .alumni-table tr.selected td { background: rgba(201,168,76,.08); }
+
+  .alumni-name { font-weight: 700; color: var(--white); }
+  .alumni-name-ar { font-size: 11px; color: var(--muted); margin-top: 2px; font-family: 'Segoe UI', Tahoma, sans-serif; }
+  .tag {
+    display: inline-block; padding: 2px 8px; border-radius: 20px;
+    font-size: 10px; font-weight: 700; margin: 1px;
+  }
+  .tag-gold   { background: rgba(201,168,76,.2);  color: var(--gold2); }
+  .tag-teal   { background: rgba(13,148,136,.2);  color: #2dd4bf; }
+  .tag-purple { background: rgba(139,92,246,.2);  color: #c4b5fd; }
+  .tag-blue   { background: rgba(59,130,246,.2);  color: #93c5fd; }
+  .tag-green  { background: rgba(22,163,74,.2);   color: #86efac; }
+  .tag-red    { background: rgba(220,38,38,.2);   color: #fca5a5; }
+
+  .year-badge {
+    font-size: 11px; font-weight: 700; color: var(--gold);
+    background: rgba(201,168,76,.1); padding: 2px 8px; border-radius: 4px;
+  }
+  .sector-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+
+  /* ── Alumni Count ── */
+  .count-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .count-text { font-size: 12px; color: var(--muted); }
+  .count-num { color: var(--gold); font-weight: 700; }
+
+  /* ── Brief Panel ── */
+  .brief-container { display: grid; grid-template-columns: 320px 1fr; gap: 20px; }
+  @media(max-width:900px) { .brief-container { grid-template-columns: 1fr; } }
+  .alumni-list-panel { max-height: 600px; overflow-y: auto; }
+  .alumni-list-item {
+    padding: 12px 14px; border-bottom: 1px solid rgba(46,65,112,.5);
+    cursor: pointer; transition: background .15s;
+  }
+  .alumni-list-item:hover { background: rgba(201,168,76,.05); }
+  .alumni-list-item.active { background: rgba(201,168,76,.1); border-left: 3px solid var(--gold); }
+  .ali-name { font-weight: 700; font-size: 13px; color: var(--white); }
+  .ali-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .brief-output {
+    background: #0f1e36; border: 1px solid var(--border);
+    border-radius: 12px; padding: 24px; min-height: 400px;
+  }
+  .brief-placeholder {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    height: 300px; color: var(--muted); text-align: center;
+  }
+  .brief-placeholder .icon { font-size: 48px; margin-bottom: 12px; }
+  .brief-header { margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+  .brief-person-name { font-size: 22px; font-weight: 900; color: var(--gold); }
+  .brief-person-meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .brief-section { margin-bottom: 20px; }
+  .brief-section-title {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px;
+    color: var(--gold); margin-bottom: 10px; display: flex; align-items: center; gap: 6px;
+  }
+  .brief-item {
+    background: rgba(255,255,255,.04); border: 1px solid rgba(46,65,112,.7);
+    border-radius: 8px; padding: 12px; margin-bottom: 8px;
+  }
+  .brief-item-title { font-size: 13px; font-weight: 700; color: var(--white); margin-bottom: 4px; }
+  .brief-item-text { font-size: 12px; color: #a0b0c8; line-height: 1.6; }
+  .brief-item-tag { font-size: 10px; color: var(--gold); margin-bottom: 4px; font-weight: 600; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 18px; border-radius: 8px; font-size: 12px; font-weight: 700;
+    cursor: pointer; border: none; transition: all .2s;
+  }
+  .btn-gold { background: var(--gold); color: var(--navy); }
+  .btn-gold:hover { background: var(--gold2); }
+  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn-outline:hover { border-color: var(--gold); color: var(--gold); }
+
+  /* ── Event Package ── */
+  .events-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .event-card {
+    background: var(--navy2); border: 2px solid var(--border);
+    border-radius: 12px; padding: 20px; cursor: pointer; transition: all .2s;
+  }
+  .event-card:hover { border-color: var(--gold); transform: translateY(-2px); }
+  .event-card.selected { border-color: var(--gold); background: rgba(201,168,76,.08); }
+  .event-icon { font-size: 32px; margin-bottom: 10px; }
+  .event-name { font-size: 15px; font-weight: 800; color: var(--white); margin-bottom: 4px; }
+  .event-date { font-size: 11px; color: var(--gold); margin-bottom: 8px; font-weight: 600; }
+  .event-meta { font-size: 11px; color: var(--muted); }
+  .package-output {
+    background: #0f1e36; border: 1px solid var(--border);
+    border-radius: 12px; padding: 28px;
+  }
+  .package-header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid var(--border);
+    flex-wrap: wrap; gap: 12px;
+  }
+  .package-title { font-size: 20px; font-weight: 900; color: var(--gold); }
+  .package-date { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .package-section { margin-bottom: 24px; }
+  .ps-title {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px;
+    color: var(--gold); margin-bottom: 12px; display: flex; align-items: center; gap: 6px;
+  }
+  .attendee-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,.05); border: 1px solid rgba(46,65,112,.8);
+    border-radius: 8px; padding: 6px 10px; margin: 4px;
+    font-size: 11px;
+  }
+  .attendee-chip .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
+  .talking-point {
+    background: rgba(201,168,76,.06); border-left: 3px solid var(--gold);
+    padding: 10px 14px; margin-bottom: 8px; border-radius: 0 6px 6px 0;
+  }
+  .tp-title { font-size: 13px; font-weight: 700; color: var(--white); }
+  .tp-text { font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.5; }
+  .research-link-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 0; border-bottom: 1px solid rgba(46,65,112,.4);
+  }
+  .rl-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+  .rl-title { font-size: 12px; font-weight: 700; color: var(--white); }
+  .rl-meta { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .rl-tag { font-size: 10px; color: var(--gold); font-weight: 600; margin-top: 3px; }
+
+  /* ── KPI Row ── */
+  .kpi-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+  .kpi-card {
+    flex: 1; min-width: 120px;
+    background: var(--navy2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px 18px;
+  }
+  .kpi-val { font-size: 26px; font-weight: 900; color: var(--gold); }
+  .kpi-lbl { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #0f1e36; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ── Print ── */
+  @media print {
+    body { background: white; color: #1B2B4B; }
+    .header, .nav-tabs { display: none; }
+    .page { display: block !important; padding: 0; }
+    .brief-output, .package-output { background: white; border: 1px solid #ddd; }
+    .brief-item, .talking-point { background: #f5f5f5; }
+  }
+  .empty-state {
+    text-align: center; padding: 40px; color: var(--muted); font-size: 13px;
+  }
+  .badge-count {
+    display: inline-block; background: var(--gold); color: var(--navy);
+    border-radius: 20px; padding: 1px 7px; font-size: 10px; font-weight: 800;
+    margin-left: 6px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════════ HEADER ══════════════ -->
+<div class="header">
+  <div class="header-left">
+    <div class="header-logo">⚖️🎓</div>
+    <div>
+      <div class="header-title">MBZUAI × Mizan — Alumni Intelligence Portal</div>
+      <div class="header-sub">Connecting Research to Real-World Impact · Powered by Mizan AI</div>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+    <div class="header-stats">
+      <div class="stat-pill"><div class="stat-num">318+</div><div class="stat-label">Alumni</div></div>
+      <div class="stat-pill"><div class="stat-num">27</div><div class="stat-label">Profiled</div></div>
+      <div class="stat-pill"><div class="stat-num">14</div><div class="stat-label">Institutions</div></div>
+      <div class="stat-pill"><div class="stat-num">6</div><div class="stat-label">Sectors</div></div>
+    </div>
+    <div class="header-badge">CONCEPT DEMO · FEB 2026</div>
+  </div>
+</div>
+
+<!-- ══════════════ TABS ══════════════ -->
+<div class="nav-tabs">
+  <button class="nav-tab active" onclick="showPage('map')">🗺️ Alumni Intelligence Map</button>
+  <button class="nav-tab" onclick="showPage('brief')">📋 Research-to-Role Brief</button>
+  <button class="nav-tab" onclick="showPage('event')">🎯 Pre-Event Package</button>
+</div>
+
+<!-- ══════════════ PAGE 1: ALUMNI MAP ══════════════ -->
+<div id="page-map" class="page active">
+  <div class="kpi-row" id="kpi-row">
+    <div class="kpi-card"><div class="kpi-val" id="k-total">27</div><div class="kpi-lbl">Alumni Profiled</div></div>
+    <div class="kpi-card"><div class="kpi-val" id="k-gov">16</div><div class="kpi-lbl">Government</div></div>
+    <div class="kpi-card"><div class="kpi-val" id="k-private">7</div><div class="kpi-lbl">Industry/Private</div></div>
+    <div class="kpi-card"><div class="kpi-val" id="k-research">4</div><div class="kpi-lbl">Research/Academia</div></div>
+    <div class="kpi-card"><div class="kpi-val" id="k-22">12</div><div class="kpi-lbl">Class of 2022</div></div>
+    <div class="kpi-card"><div class="kpi-val" id="k-23">15</div><div class="kpi-lbl">Class of 2023</div></div>
+  </div>
+
+  <div class="card">
+    <div class="toolbar">
+      <input type="text" class="search-box" id="alumni-search" placeholder="🔍  Search by name, institution, or research area..." oninput="renderTable()">
+      <select class="filter-select" id="filter-sector" onchange="renderTable()">
+        <option value="">All Sectors</option>
+        <option value="Government">🏛️ Government</option>
+        <option value="Finance">💰 Finance</option>
+        <option value="Healthcare">🏥 Healthcare</option>
+        <option value="Technology">💻 Technology</option>
+        <option value="Energy">⚡ Energy</option>
+        <option value="Academia">🎓 Academia</option>
+      </select>
+      <select class="filter-select" id="filter-year" onchange="renderTable()">
+        <option value="">All Years</option>
+        <option value="2021">Class 2021</option>
+        <option value="2022">Class 2022</option>
+        <option value="2023">Class 2023</option>
+      </select>
+      <select class="filter-select" id="filter-spec" onchange="renderTable()">
+        <option value="">All Specializations</option>
+        <option value="NLP">NLP / Arabic AI</option>
+        <option value="CV">Computer Vision</option>
+        <option value="ML">Machine Learning</option>
+        <option value="AI Ethics">AI Ethics / Policy</option>
+        <option value="Healthcare AI">Healthcare AI</option>
+        <option value="Generative AI">Generative AI</option>
+        <option value="Cybersecurity AI">Cybersecurity AI</option>
+      </select>
+      <button class="btn btn-outline" onclick="clearFilters()">✕ Clear</button>
+    </div>
+
+    <div class="count-bar">
+      <div class="count-text">Showing <span class="count-num" id="shown-count">27</span> of 27 alumni</div>
+      <div style="font-size:11px;color:var(--muted);">Click a row to generate a Research-to-Role Brief →</div>
+    </div>
+
+    <div style="overflow-x:auto;">
+      <table class="alumni-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Name</th>
+            <th>Specialization</th>
+            <th>Institution</th>
+            <th>Sector</th>
+            <th>Class</th>
+            <th>Research Focus</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="alumni-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ PAGE 2: BRIEF ══════════════ -->
+<div id="page-brief" class="page">
+  <div class="brief-container">
+    <div>
+      <div class="card" style="padding:0;overflow:hidden;">
+        <div style="padding:14px 16px;background:#0f1e36;border-bottom:1px solid var(--border);">
+          <input type="text" class="search-box" id="brief-search" style="width:100%;margin:0;"
+            placeholder="🔍 Search alumni..." oninput="renderBriefList()">
+        </div>
+        <div class="alumni-list-panel" id="brief-alumni-list"></div>
+      </div>
+    </div>
+    <div id="brief-output" class="brief-output">
+      <div class="brief-placeholder">
+        <div class="icon">📋</div>
+        <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:8px;">Select an Alumni</div>
+        <div style="font-size:12px;">Choose from the list to generate a personalized<br>Research-to-Role Intelligence Brief</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ PAGE 3: EVENT PACKAGE ══════════════ -->
+<div id="page-event" class="page">
+  <div class="events-grid" id="events-grid"></div>
+  <div id="package-output" style="display:none;" class="package-output"></div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+// DATA
+// ══════════════════════════════════════════
+const ALUMNI = [
+  { id:1, en:"Mohammed Al Hammadi",       ar:"محمد الحمادي",         spec:"NLP / Arabic AI",        institution:"Dubai Digital Authority",           sector:"Government",  year:2022, role:"Head of AI Localization",        research:["Large Language Models for Arabic Dialects","Low-resource NLP for Gulf Languages","Automated Arabic Text Generation"], researchSummary:"Specializes in adapting LLMs for Arabic dialects and Gulf-specific linguistic patterns. Research directly applicable to government chatbots, policy document summarization, and public services communication." },
+  { id:2, en:"Fatima Al Mansoori",        ar:"فاطمة المنصوري",        spec:"Computer Vision",         institution:"SEHA (Abu Dhabi Health Services)",   sector:"Healthcare",  year:2023, role:"AI Imaging Lead",                 research:["Medical Image Segmentation","Radiology AI Assistance","Federated Learning in Healthcare"], researchSummary:"Focuses on medical image analysis using deep learning, with expertise in privacy-preserving federated learning across hospital networks. Critical for UAE's healthcare AI transformation." },
+  { id:3, en:"Ahmed Al Zaabi",            ar:"أحمد الزعابي",          spec:"Machine Learning",        institution:"Ministry of AI & Digital Economy",   sector:"Government",  year:2022, role:"Senior AI Policy Advisor",        research:["Explainable ML for Policy Decisions","Government AI Readiness Indices","Algorithm Auditing Frameworks"], researchSummary:"Bridges ML research and policy — focuses on making AI systems interpretable for non-technical stakeholders. Expertise directly valuable for AI governance and regulatory frameworks." },
+  { id:4, en:"Mariam Al Rashidi",         ar:"مريم الراشدي",          spec:"AI Ethics / Policy",      institution:"UAE TDRA",                          sector:"Government",  year:2023, role:"AI Governance Specialist",        research:["Algorithmic Fairness in Public Services","AI Bias Detection","Digital Rights & AI Regulation"], researchSummary:"Works at the intersection of AI ethics and telecom regulation. Research on fairness and bias directly informs UAE's AI governance framework and responsible AI certification." },
+  { id:5, en:"Khalid Al Mazrouei",        ar:"خالد المزروعي",         spec:"Federated Learning",      institution:"ADNOC Digital",                     sector:"Energy",      year:2022, role:"Data Science Manager",            research:["Privacy-Preserving ML in Energy","Anomaly Detection in Industrial IoT","Predictive Maintenance with Federated Models"], researchSummary:"Applies federated learning to energy sector challenges — enabling cross-facility model training without sharing sensitive operational data. Key to ADNOC's digital transformation." },
+  { id:6, en:"Sara Al Blooshi",           ar:"سارة البلوشي",          spec:"NLP",                     institution:"Federal Authority for Identity",    sector:"Government",  year:2023, role:"NLP Research Engineer",           research:["Named Entity Recognition for Arabic ID Documents","Document Intelligence for Government Forms","Multilingual OCR"], researchSummary:"Focuses on Arabic document understanding — automated extraction of information from government documents. Research foundational to identity verification and digital government services." },
+  { id:7, en:"Omar Al Nuaimi",            ar:"عمر النعيمي",           spec:"Computer Vision",         institution:"Dubai Police AI Lab",               sector:"Government",  year:2021, role:"Computer Vision Lead",            research:["Real-time Object Detection","Crowd Analysis & Behavior Recognition","Edge AI Deployment"], researchSummary:"Deploys computer vision at the intersection of public safety and privacy. Research on crowd behavior and edge inference directly supports smart city initiatives." },
+  { id:8, en:"Noura Al Kaabi",            ar:"نورة الكعبي",           spec:"Explainable AI",          institution:"ADEK (Abu Dhabi Education Council)", sector:"Government",  year:2022, role:"AI in Education Advisor",         research:["Student Learning Analytics","Explainable AI in Education","Adaptive Learning Systems"], researchSummary:"Applies XAI to make educational AI systems understandable to teachers and parents. Work on adaptive learning platforms directly informs UAE's digital education transformation." },
+  { id:9, en:"Rashid Al Mansoori",        ar:"راشد المنصوري",         spec:"Reinforcement Learning",  institution:"UAE Space Agency",                  sector:"Government",  year:2023, role:"AI Systems Researcher",           research:["Autonomous Satellite Control","RL for Resource Optimization","Space Data Analysis with ML"], researchSummary:"Applies RL to autonomous systems in space missions. Research on multi-objective optimization relevant to resource allocation challenges across government mega-projects." },
+  { id:10, en:"Aisha Al Khoori",          ar:"عائشة الخوري",          spec:"Healthcare AI",           institution:"Ministry of Health UAE",             sector:"Healthcare",  year:2022, role:"Digital Health Lead",             research:["Disease Prediction using EHR Data","Drug Interaction Prediction","Population Health ML Models"], researchSummary:"Develops ML models for population-scale health prediction. Work on EHR analysis and disease forecasting supports UAE's national preventive healthcare strategy." },
+  { id:11, en:"Sultan Al Hameli",         ar:"سلطان الهاملي",         spec:"Cybersecurity AI",        institution:"National Cybersecurity Council",     sector:"Government",  year:2023, role:"AI Security Researcher",          research:["Anomaly Detection in Network Traffic","AI-powered Threat Intelligence","Adversarial ML Robustness"], researchSummary:"Focuses on AI-driven cyber threat detection. Research on adversarial attacks is critical for securing UAE's AI systems against sophisticated threats — directly relevant to national security posture." },
+  { id:12, en:"Hessa Al Mazroui",         ar:"حصة المزروعي",          spec:"Generative AI",           institution:"Dubai Future Foundation",            sector:"Government",  year:2023, role:"Future Technology Advisor",       research:["Generative Models for Scenario Planning","Synthetic Data Generation","AI for Creative Industries"], researchSummary:"Applies generative AI to strategic foresight and scenario planning. Research on synthetic data generation enables privacy-preserving innovation in government and public sector contexts." },
+  { id:13, en:"Abdulrahman Al Dhaheri",   ar:"عبدالرحمن الظاهري",     spec:"Knowledge Graphs",        institution:"ADIA (Abu Dhabi Investment Authority)", sector:"Finance",   year:2022, role:"AI Research Analyst",             research:["Knowledge Graph Completion","Relation Extraction in Financial Texts","Graph Neural Networks for Investment Analysis"], researchSummary:"Uses knowledge graphs to uncover hidden relationships in financial data. Research on GNNs for investment analysis provides ADIA with a cutting-edge due diligence tool." },
+  { id:14, en:"Maryam Al Junaibi",        ar:"مريم الجنيبي",          spec:"Time Series ML",          institution:"ADGM (Abu Dhabi Global Market)",    sector:"Finance",     year:2023, role:"RegTech AI Specialist",           research:["Anomaly Detection in Financial Transactions","Time Series Forecasting for Markets","Regulatory Compliance Automation"], researchSummary:"Applies time series ML to financial market monitoring. Research on transaction anomaly detection directly supports ADGM's supervisory technology and market surveillance capabilities." },
+  { id:15, en:"Hassan Al Yafei",          ar:"حسن اليافعي",           spec:"Computer Vision",         institution:"Roads & Transport Authority (RTA)",  sector:"Government",  year:2021, role:"Intelligent Mobility Lead",       research:["Autonomous Vehicle Perception","Traffic Flow Optimization with CV","Pedestrian Safety AI"], researchSummary:"Focuses on CV for transportation — autonomous driving, traffic management, and pedestrian safety. Research enables Dubai's smart mobility vision and supports RTA's AV framework." },
+  { id:16, en:"Latifa Al Marri",          ar:"لطيفة المري",           spec:"NLP Arabic",              institution:"Federal National Council",           sector:"Government",  year:2022, role:"Legislative AI Advisor",          research:["Arabic Legal Text Analysis","Automated Legislative Summarization","Cross-lingual Information Retrieval"], researchSummary:"Specializes in NLP applied to legislative and legal texts. Research on Arabic legal text analysis directly enables AI-assisted policy drafting, law review, and parliamentary analytics." },
+  { id:17, en:"Saud Al Balushi",          ar:"سعود البلوشي",          spec:"AI in Finance",           institution:"First Abu Dhabi Bank (FAB)",         sector:"Finance",     year:2023, role:"AI Product Manager",              research:["Credit Risk Modeling with ML","Customer Churn Prediction","LLMs for Banking Compliance"], researchSummary:"Applies ML across the banking value chain — from credit risk to compliance automation. Research on LLMs for regulatory text interpretation supports FAB's regulatory AI initiatives." },
+  { id:18, en:"Reem Al Muhairi",          ar:"ريم المهيري",           spec:"Healthcare AI",           institution:"SEHA (Abu Dhabi Health Services)",   sector:"Healthcare",  year:2022, role:"Biomedical AI Researcher",        research:["Drug Repurposing with Graph Networks","Protein Structure Prediction","Clinical Trial Optimization"], researchSummary:"Applies AI to pharmaceutical research — drug repurposing and clinical trial design. Research has direct implications for UAE's ambition to become a regional pharmaceutical innovation hub." },
+  { id:19, en:"Faisal Al Ketbi",          ar:"فيصل الكتبي",           spec:"Autonomous Systems",      institution:"Abu Dhabi Police",                  sector:"Government",  year:2023, role:"AI Operations Specialist",        research:["Autonomous Patrol Systems","Multi-agent Coordination","AI-assisted Emergency Response"], researchSummary:"Develops AI for autonomous patrol and emergency response. Research on multi-agent coordination is applicable to complex disaster scenarios, critical infrastructure protection, and smart policing." },
+  { id:20, en:"Waleed Al Kalbani",        ar:"وليد الكلباني",         spec:"Edge AI",                 institution:"e& (Etisalat)",                      sector:"Technology",  year:2022, role:"Network AI Engineer",             research:["Edge Inference Optimization","AI on 5G Networks","Federated Learning at the Edge"], researchSummary:"Deploys AI at the network edge — optimizing inference for constrained devices on 5G infrastructure. Research enables real-time AI applications across UAE's advanced telecom network." },
+  { id:21, en:"Nadia Al Mazrouei",        ar:"ناديا المزروعي",        spec:"AI Policy",               institution:"Ministry of Cabinet Affairs",         sector:"Government",  year:2023, role:"National AI Strategy Advisor",    research:["AI Governance Frameworks","National AI Strategy Benchmarking","Human-AI Collaboration in Government"], researchSummary:"Focuses on AI governance and national strategy. Research on benchmarking AI readiness and designing governance frameworks is directly applicable to UAE's AI leadership ambitions." },
+  { id:22, en:"Hamad Al Hammadi",         ar:"حمد الحمادي",           spec:"Graph Neural Networks",   institution:"DEWA (Dubai Electricity & Water)",  sector:"Energy",      year:2022, role:"Smart Grid AI Researcher",        research:["Energy Demand Forecasting","Smart Grid Anomaly Detection","GNNs for Infrastructure Networks"], researchSummary:"Applies GNNs to smart grid management — anomaly detection, demand forecasting, and infrastructure monitoring. Research supports DEWA's net-zero 2050 strategy and smart grid transformation." },
+  { id:23, en:"Amna Al Shamsi",           ar:"آمنة الشامسي",          spec:"Multimodal AI",           institution:"Emirates NBD AI Lab",               sector:"Finance",     year:2023, role:"Senior AI Research Scientist",    research:["Multimodal Document Analysis","Vision-Language Models for Banking","Customer Service AI"], researchSummary:"Develops multimodal AI for banking — combining document, image, and text analysis. Research enables next-generation customer onboarding, fraud detection, and intelligent banking experiences." },
+  { id:24, en:"Tariq Al Suwaidi",         ar:"طارق السويدي",          spec:"LLMs / Arabic NLP",       institution:"Hub71",                             sector:"Technology",  year:2022, role:"AI Startup Advisor",              research:["Fine-tuning LLMs for Arabic Business","Retrieval-Augmented Generation","AI Product Development"], researchSummary:"Bridges LLM research with startup applications — Arabic business AI, RAG systems, and AI product development. Works with Hub71 startups to commercialize MBZUAI research outputs." },
+  { id:25, en:"Zayed Al Neyadi",          ar:"زايد النيادي",          spec:"Robotics AI",             institution:"Khalifa University",                sector:"Academia",    year:2023, role:"Research Fellow",                 research:["Human-Robot Collaboration","Robotic Process Automation","AI for Industrial Manufacturing"], researchSummary:"Focuses on human-robot collaboration and industrial automation. Research on safe AI-robot interaction is critical for UAE's manufacturing diversification and Industry 4.0 ambitions." },
+  { id:26, en:"Moza Al Rashid",           ar:"موزة الراشد",           spec:"AI in Legal Tech",        institution:"Ministry of Justice UAE",           sector:"Government",  year:2022, role:"Legal AI Specialist",             research:["Automated Legal Document Review","Case Outcome Prediction","AI in Judicial Analytics"], researchSummary:"Applies AI to legal processes — automated contract review, case analytics, and judicial decision support. Research enables faster, fairer, and more consistent justice delivery." },
+  { id:27, en:"Yousef Al Hammadi",        ar:"يوسف الحمادي",          spec:"Predictive Analytics",    institution:"Mubadala Investment Company",       sector:"Finance",     year:2023, role:"Investment AI Analyst",           research:["ML for Private Equity Valuation","Alternative Data for Investment Decisions","ESG Scoring with AI"], researchSummary:"Uses ML for investment intelligence — private equity valuation, ESG scoring, and alternative data analysis. Research provides Mubadala with systematic, AI-driven investment insights." }
+];
+
+const SECTOR_COLORS = {
+  "Government":"tag-teal", "Finance":"tag-gold", "Healthcare":"tag-blue",
+  "Technology":"tag-purple", "Energy":"tag-green", "Academia":"tag-red"
+};
+const SECTOR_DOTS = {
+  "Government":"#2dd4bf", "Finance":"#fbbf24", "Healthcare":"#60a5fa",
+  "Technology":"#a78bfa", "Energy":"#4ade80", "Academia":"#f87171"
+};
+
+const EVENTS = [
+  {
+    id:"suhoor-2026",
+    icon:"🌙",
+    name:"MBZUAI Suhoor Gathering 2026",
+    date:"March 15, 2026 · 9:00 PM",
+    venue:"Intercontinental Abu Dhabi",
+    type:"Networking",
+    attendeeIds:[1,3,4,8,12,16,21,26,24,14],
+    talkingPoints:[
+      { title:"Arabic AI Research Commercialization", text:"MBZUAI has produced 15+ Arabic NLP breakthroughs. Tonight is an opportunity to identify which alumni are translating research to real-world Arabic AI products — and where gaps exist." },
+      { title:"Government AI Adoption Blockers", text:"10 of tonight's attendees work in government. Key question: what is preventing faster adoption of MBZUAI research outputs? Procurement, trust, explainability?" },
+      { title:"The MBZUAI × Mizan Cooperation Proposal", text:"Introduce the concept of personalized Research-to-Role Briefs and the Alumni Intelligence Map as a community engagement tool — gauge interest and collect feedback." }
+    ],
+    researchLinks:[
+      { title:"Arabic LLM Benchmarks — MBZUAI 2024", area:"NLP", relevance:"Directly relevant for 4 attendees in government AI roles" },
+      { title:"AI Governance Readiness in GCC States", area:"AI Policy", relevance:"Relevant to TDRA and Ministry of Cabinet attendees" },
+      { title:"Explainable AI for Public Sector Decision Support", area:"XAI", relevance:"3 attendees in policy/advisory roles" }
+    ]
+  },
+  {
+    id:"summit-2026",
+    icon:"🏛️",
+    name:"Annual Alumni Summit 2026",
+    date:"April 20-21, 2026 · 9:00 AM",
+    venue:"MBZUAI Campus, Abu Dhabi",
+    type:"Conference",
+    attendeeIds:[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,17,20,22,23,25,27],
+    talkingPoints:[
+      { title:"UAE AI Ecosystem: From Research to Impact", text:"Map the journey of 5 MBZUAI research papers that became government solutions. Identify the pattern: who championed them? What was the path from paper to policy?" },
+      { title:"Industry-Academia Collaboration Models", text:"Banking (4 attendees), Energy (3 attendees), and Healthcare (3 attendees) sectors are well-represented. Structure breakout sessions around industry challenges seeking academic solutions." },
+      { title:"Alumni Network Formalization", text:"Propose the Alumni Intelligence Map as a live tool — demonstrate how it can surface collaboration opportunities that currently happen only by chance." }
+    ],
+    researchLinks:[
+      { title:"Federated Learning in UAE Healthcare Networks", area:"Healthcare AI", relevance:"2 SEHA attendees + 3 healthcare researchers" },
+      { title:"Smart Grid AI for Gulf Climate Conditions", area:"Energy AI", relevance:"ADNOC + DEWA attendees" },
+      { title:"Multi-agent Systems for Smart City Operations", area:"Autonomous Systems", relevance:"RTA + Abu Dhabi Police attendees" },
+      { title:"Arabic NLP Corpus for UAE Government Domains", area:"NLP", relevance:"Ministry + FNC attendees" }
+    ]
+  },
+  {
+    id:"governance-2026",
+    icon:"⚖️",
+    name:"AI Governance Workshop",
+    date:"March 28, 2026 · 10:00 AM",
+    venue:"Ministry of AI, Dubai",
+    type:"Workshop",
+    attendeeIds:[3,4,11,16,21,26,6,8],
+    talkingPoints:[
+      { title:"Algorithmic Accountability in UAE Law", text:"3 attendees research AI bias and fairness. Workshop is an opportunity to connect their academic work with emerging UAE AI regulations — particularly the draft AI Ethics framework." },
+      { title:"From Research to Regulation: The Speed Gap", text:"Academic AI research moves faster than regulation. Tonight's attendees span both worlds. Surface concrete recommendations for regulatory sandboxes." },
+      { title:"Arabic Legal AI: Practical Status", text:"Latifa Al Marri's research on Arabic legal NLP is directly relevant. Explore concrete pilot use cases with Ministry of Justice and FNC attendees." }
+    ],
+    researchLinks:[
+      { title:"Fairness Metrics for Arabic NLP Systems", area:"AI Ethics", relevance:"TDRA + Ministry of AI attendees" },
+      { title:"Adversarial Robustness in Government AI Systems", area:"Cybersecurity AI", relevance:"National Cybersecurity Council attendee" },
+      { title:"Automated Legislative Text Analysis — Arabic Corpus", area:"Legal NLP", relevance:"FNC + Ministry of Justice attendees" }
+    ]
+  },
+  {
+    id:"research-forum",
+    icon:"🔬",
+    name:"Research-Industry Forum",
+    date:"May 5, 2026 · 2:00 PM",
+    venue:"ADGM, Al Maryah Island",
+    type:"Forum",
+    attendeeIds:[5,13,14,17,23,27,20,24,2,10,22],
+    talkingPoints:[
+      { title:"Private Data for AI Research: The Access Problem", text:"Every industry attendee has proprietary data. Every researcher needs data. This forum is the right venue to propose structured data-sharing agreements aligned with UAE data protection law." },
+      { title:"FinTech × MBZUAI: Three Concrete Opportunities", text:"Fraud detection (Amna Al Shamsi), RegTech automation (Maryam Al Junaibi), and alternative investment data (Yousef Al Hammadi) are three research areas with immediate commercialization potential for FAB, ADGM, and Mubadala." },
+      { title:"Healthcare AI Deployment at Scale", text:"Fatima Al Mansoori and Aisha Al Khoori's work is production-ready. SEHA has the deployment infrastructure. Explore a formal MBZUAI-SEHA research partnership." }
+    ],
+    researchLinks:[
+      { title:"Privacy-Preserving ML for Financial Institutions", area:"Federated Learning", relevance:"FAB + ADIA + Mubadala attendees" },
+      { title:"Graph Networks for Financial Crime Detection", area:"GNNs", relevance:"ADGM + Emirates NBD attendees" },
+      { title:"AI-driven Drug Repurposing in Gulf Populations", area:"Healthcare AI", relevance:"SEHA attendees" },
+      { title:"LLM Applications in Arabic Financial Reporting", area:"LLMs", relevance:"FAB + Hub71 attendees" }
+    ]
+  }
+];
+
+// ══════════════════════════════════════════
+// PAGE 1: ALUMNI TABLE
+// ══════════════════════════════════════════
+function renderTable() {
+  const q     = document.getElementById('alumni-search').value.toLowerCase();
+  const sector= document.getElementById('filter-sector').value;
+  const year  = document.getElementById('filter-year').value;
+  const spec  = document.getElementById('filter-spec').value;
+
+  const filtered = ALUMNI.filter(a => {
+    if (q && !`${a.en} ${a.ar} ${a.institution} ${a.spec} ${a.research.join(' ')}`.toLowerCase().includes(q)) return false;
+    if (sector && a.sector !== sector) return false;
+    if (year   && String(a.year) !== year) return false;
+    if (spec   && !a.spec.includes(spec)) return false;
+    return true;
+  });
+
+  document.getElementById('shown-count').textContent = filtered.length;
+  const tbody = document.getElementById('alumni-tbody');
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="8" class="empty-state">No alumni found matching your filters</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = filtered.map((a,i) => `
+    <tr onclick="openBrief(${a.id})">
+      <td style="color:var(--muted);font-size:11px;">${i+1}</td>
+      <td>
+        <div class="alumni-name">${a.en}</div>
+        <div class="alumni-name-ar">${a.ar}</div>
+      </td>
+      <td><span class="tag tag-gold">${a.spec}</span></td>
+      <td style="font-size:12px;">${a.institution}</td>
+      <td>
+        <span class="sector-dot" style="background:${SECTOR_DOTS[a.sector]||'#999'}"></span>
+        <span class="tag ${SECTOR_COLORS[a.sector]||'tag-blue'}">${a.sector}</span>
+      </td>
+      <td><span class="year-badge">${a.year}</span></td>
+      <td style="font-size:11px;color:var(--muted);max-width:200px;">
+        ${a.research.slice(0,2).map(r=>`<span class="tag tag-blue" style="margin:1px;">${r}</span>`).join('')}
+      </td>
+      <td><button class="btn btn-outline" style="font-size:10px;padding:5px 10px;" onclick="openBrief(${a.id});event.stopPropagation()">📋 Brief</button></td>
+    </tr>
+  `).join('');
+}
+
+function clearFilters() {
+  document.getElementById('alumni-search').value = '';
+  document.getElementById('filter-sector').value = '';
+  document.getElementById('filter-year').value = '';
+  document.getElementById('filter-spec').value = '';
+  renderTable();
+}
+
+function openBrief(id) {
+  showPage('brief');
+  generateBrief(id);
+}
+
+// ══════════════════════════════════════════
+// PAGE 2: BRIEF
+// ══════════════════════════════════════════
+function renderBriefList() {
+  const q = document.getElementById('brief-search').value.toLowerCase();
+  const list = document.getElementById('brief-alumni-list');
+  const filtered = ALUMNI.filter(a =>
+    !q || `${a.en} ${a.ar} ${a.institution}`.toLowerCase().includes(q)
+  );
+  list.innerHTML = filtered.map(a => `
+    <div class="alumni-list-item" id="bli-${a.id}" onclick="generateBrief(${a.id})">
+      <div class="ali-name">${a.en}</div>
+      <div class="ali-sub">${a.institution} · ${a.spec} · ${a.year}</div>
+    </div>
+  `).join('') || `<div class="empty-state">No results</div>`;
+}
+
+function generateBrief(id) {
+  const a = ALUMNI.find(x => x.id === id);
+  if (!a) return;
+
+  // Highlight selected in list
+  document.querySelectorAll('.alumni-list-item').forEach(el => el.classList.remove('active'));
+  const bli = document.getElementById(`bli-${a.id}`);
+  if (bli) { bli.classList.add('active'); bli.scrollIntoView({block:'nearest'}); }
+
+  const sectorApplications = {
+    "Government": ["Policy Intelligence Automation","AI-powered Citizens Services","Predictive Governance Analytics","Smart Regulation Compliance"],
+    "Finance":    ["Intelligent Risk Assessment","Automated Compliance Monitoring","Investment Decision Support","Fraud Detection Systems"],
+    "Healthcare": ["Personalized Treatment Planning","Population Health Forecasting","Clinical Decision Support","Drug Discovery Acceleration"],
+    "Technology": ["AI Product Development","Platform Intelligence","Developer AI Tools","AI Infrastructure Optimization"],
+    "Energy":     ["Predictive Maintenance","Demand Forecasting","Grid Optimization","Sustainability Analytics"],
+    "Academia":   ["Research Commercialization","Industry Partnership Facilitation","Grant Intelligence","Research Impact Measurement"]
+  };
+
+  const apps = sectorApplications[a.sector] || sectorApplications["Government"];
+  const today = new Date().toLocaleDateString('en-GB', {day:'numeric',month:'long',year:'numeric'});
+
+  document.getElementById('brief-output').innerHTML = `
+    <div class="brief-header">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+        <div>
+          <div style="font-size:10px;font-weight:700;color:var(--gold);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;">⚡ Research-to-Role Intelligence Brief</div>
+          <div class="brief-person-name">${a.en}</div>
+          <div style="font-size:13px;font-weight:700;color:var(--text);margin-top:4px;">${a.ar}</div>
+          <div class="brief-person-meta">${a.role} · ${a.institution}</div>
+          <div class="brief-person-meta" style="margin-top:4px;">
+            <span class="tag ${SECTOR_COLORS[a.sector]||'tag-blue'}">${a.sector}</span>
+            <span class="tag tag-gold">${a.spec}</span>
+            <span class="year-badge" style="margin-left:4px;">Class ${a.year}</span>
+          </div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:10px;color:var(--muted);">Generated by Mizan AI</div>
+          <div style="font-size:11px;color:var(--gold);font-weight:700;">${today}</div>
+          <button class="btn btn-outline" style="font-size:10px;margin-top:8px;" onclick="window.print()">🖨️ Print</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="brief-section">
+      <div class="brief-section-title">🔬 Research Profile</div>
+      <div class="brief-item">
+        <div class="brief-item-title">Core Research Areas</div>
+        <div class="brief-item-text" style="margin-bottom:8px;">${a.research.map(r=>`<span class="tag tag-teal" style="margin:2px;">${r}</span>`).join(' ')}</div>
+        <div class="brief-item-text">${a.researchSummary}</div>
+      </div>
+    </div>
+
+    <div class="brief-section">
+      <div class="brief-section-title">🏛️ Role Context at ${a.institution.split('(')[0].trim()}</div>
+      <div class="brief-item">
+        <div class="brief-item-tag">ROLE INTERSECTION</div>
+        <div class="brief-item-title">How Research Applies to ${a.sector} Sector</div>
+        <div class="brief-item-text">As ${a.role}, ${a.en.split(' ')[0]}'s expertise in <strong style="color:var(--gold)">${a.spec}</strong> directly enables ${a.institution} to address ${a.sector.toLowerCase()} sector challenges including ${apps[0].toLowerCase()}, ${apps[1].toLowerCase()}, and ${apps[2].toLowerCase()}. The gap between academic research and operational deployment can be closed within 3–6 months with structured knowledge transfer.</div>
+      </div>
+    </div>
+
+    <div class="brief-section">
+      <div class="brief-section-title">💡 3 MBZUAI Research Papers Most Relevant to This Role</div>
+      ${a.research.map((r,i) => `
+        <div class="brief-item">
+          <div class="brief-item-tag">PAPER ${i+1} · ${a.spec.split('/')[0].trim()} · MBZUAI 2024</div>
+          <div class="brief-item-title">${r}</div>
+          <div class="brief-item-text">This research directly applies to ${a.institution}'s operational context. Recommended for review by ${a.en.split(' ')[0]} and shared with the ${a.sector === 'Government' ? 'technical leadership team' : 'data science and AI team'}. Estimated implementation feasibility: <strong style="color:#4ade80;">High</strong>.</div>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="brief-section">
+      <div class="brief-section-title">🤝 Recommended Collaboration Opportunities</div>
+      <div class="brief-item">
+        <div class="brief-item-tag">OPPORTUNITY 1</div>
+        <div class="brief-item-title">Faculty Partnership: ${a.spec} Research Application</div>
+        <div class="brief-item-text">Connect ${a.en.split(' ')[0]} with MBZUAI faculty working on ${a.research[0]}. ${a.institution} can serve as a real-world deployment partner, while MBZUAI gains access to institutional data and operational context for research validation.</div>
+      </div>
+      <div class="brief-item">
+        <div class="brief-item-tag">OPPORTUNITY 2</div>
+        <div class="brief-item-title">Guest Lecture / Knowledge Transfer at MBZUAI</div>
+        <div class="brief-item-text">${a.en.split(' ')[0]}'s experience deploying ${a.spec} at ${a.institution.split('(')[0].trim()} provides unique practitioner insights. Propose a guest lecture series to current MSc/PhD students, strengthening the research-industry feedback loop.</div>
+      </div>
+      <div class="brief-item">
+        <div class="brief-item-tag">OPPORTUNITY 3</div>
+        <div class="brief-item-title">Co-authorship on ${a.sector} AI Application Paper</div>
+        <div class="brief-item-text">The combination of ${a.en.split(' ')[0]}'s institutional access and MBZUAI researchers' technical depth creates an opportunity for a high-impact co-authored paper on ${a.spec.toLowerCase()} applications in ${a.sector.toLowerCase()} sector — publishable in top venues.</div>
+      </div>
+    </div>
+
+    <div style="background:rgba(201,168,76,.06);border:1px solid rgba(201,168,76,.2);border-radius:8px;padding:14px;margin-top:8px;">
+      <div style="font-size:10px;font-weight:700;color:var(--gold);letter-spacing:0.8px;margin-bottom:6px;">⚖️ GENERATED BY MIZAN AI — MBZUAI × MIZAN COOPERATION PILOT</div>
+      <div style="font-size:11px;color:var(--muted);">This brief was auto-generated based on publicly available alumni profiles and MBZUAI research outputs. For the full cooperation proposal, contact Abdullah Alkaabi · Strategic AI Advisor.</div>
+    </div>
+  `;
+}
+
+// ══════════════════════════════════════════
+// PAGE 3: EVENT PACKAGES
+// ══════════════════════════════════════════
+function renderEvents() {
+  document.getElementById('events-grid').innerHTML = EVENTS.map(e => `
+    <div class="event-card" id="ec-${e.id}" onclick="generatePackage('${e.id}')">
+      <div class="event-icon">${e.icon}</div>
+      <div class="event-name">${e.name}</div>
+      <div class="event-date">📅 ${e.date}</div>
+      <div class="event-meta">📍 ${e.venue}</div>
+      <div style="margin-top:10px;">
+        <span class="tag tag-gold">${e.type}</span>
+        <span class="badge-count">${e.attendeeIds.length} attendees</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function generatePackage(eventId) {
+  const e = EVENTS.find(x => x.id === eventId);
+  if (!e) return;
+
+  // Highlight selected card
+  document.querySelectorAll('.event-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById(`ec-${e.id}`).classList.add('selected');
+
+  const attendees = e.attendeeIds.map(id => ALUMNI.find(a => a.id === id)).filter(Boolean);
+  const sectorCounts = {};
+  attendees.forEach(a => { sectorCounts[a.sector] = (sectorCounts[a.sector]||0)+1; });
+
+  const today = new Date().toLocaleDateString('en-GB', {day:'numeric',month:'long',year:'numeric'});
+
+  const po = document.getElementById('package-output');
+  po.style.display = 'block';
+  po.innerHTML = `
+    <div class="package-header">
+      <div>
+        <div style="font-size:10px;font-weight:700;color:var(--gold);letter-spacing:1px;margin-bottom:6px;">🎯 PRE-EVENT INTELLIGENCE PACKAGE · GENERATED BY MIZAN</div>
+        <div class="package-title">${e.icon} ${e.name}</div>
+        <div class="package-date">📅 ${e.date} · 📍 ${e.venue}</div>
+      </div>
+      <div style="text-align:right;">
+        <span class="tag tag-gold">${e.type}</span><br>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px;">${today}</div>
+        <button class="btn btn-outline" style="font-size:10px;margin-top:8px;" onclick="window.print()">🖨️ Print</button>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-bottom:24px;">
+      <div class="kpi-card"><div class="kpi-val">${attendees.length}</div><div class="kpi-lbl">Attending</div></div>
+      ${Object.entries(sectorCounts).map(([s,c]) =>
+        `<div class="kpi-card"><div class="kpi-val">${c}</div><div class="kpi-lbl">${s}</div></div>`
+      ).join('')}
+    </div>
+
+    <div class="package-section">
+      <div class="ps-title">👥 Confirmed Alumni Attendees</div>
+      <div>
+        ${attendees.map(a => `
+          <span class="attendee-chip">
+            <span class="dot" style="background:${SECTOR_DOTS[a.sector]||'#999'}"></span>
+            <span>
+              <span style="font-weight:700;">${a.en.split(' ').slice(0,2).join(' ')}</span>
+              <span style="color:var(--muted);"> · ${a.institution.split('(')[0].trim().split(' ').slice(0,3).join(' ')}</span>
+            </span>
+          </span>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="package-section">
+      <div class="ps-title">💬 Strategic Talking Points</div>
+      ${e.talkingPoints.map((tp,i) => `
+        <div class="talking-point">
+          <div style="font-size:10px;color:var(--gold);font-weight:700;margin-bottom:4px;">POINT ${i+1}</div>
+          <div class="tp-title">${tp.title}</div>
+          <div class="tp-text">${tp.text}</div>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="package-section">
+      <div class="ps-title">🔬 Key Research Links for This Event</div>
+      ${e.researchLinks.map(rl => `
+        <div class="research-link-item">
+          <div class="rl-icon">📄</div>
+          <div>
+            <div class="rl-title">${rl.title}</div>
+            <div class="rl-meta">MBZUAI Research · ${rl.area}</div>
+            <div class="rl-tag">→ ${rl.relevance}</div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="package-section">
+      <div class="ps-title">🤝 Top 3 Suggested Introductions to Make Tonight</div>
+      ${attendees.slice(0,3).map((a,i) => {
+        const partner = attendees.find((b,j) => j !== i && b.sector !== a.sector);
+        if (!partner) return '';
+        return `
+          <div class="brief-item">
+            <div class="brief-item-tag">INTRODUCTION ${i+1}</div>
+            <div class="brief-item-title">${a.en.split(' ').slice(0,2).join(' ')} ↔ ${partner.en.split(' ').slice(0,2).join(' ')}</div>
+            <div class="brief-item-text">
+              ${a.spec} (${a.institution.split('(')[0].trim().split(' ').slice(0,3).join(' ')}) meets
+              ${partner.spec} (${partner.institution.split('(')[0].trim().split(' ').slice(0,3).join(' ')}).
+              Research overlap creates a natural entry point for collaboration on ${a.research[0].split(' ').slice(0,4).join(' ')} applied to ${partner.sector.toLowerCase()} contexts.
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+
+    <div style="background:rgba(201,168,76,.06);border:1px solid rgba(201,168,76,.2);border-radius:8px;padding:14px;">
+      <div style="font-size:10px;font-weight:700;color:var(--gold);letter-spacing:0.8px;margin-bottom:6px;">⚖️ MIZAN AI × MBZUAI COOPERATION PILOT · CONCEPT DEMO</div>
+      <div style="font-size:11px;color:var(--muted);">This pre-event package demonstrates the value of AI-powered alumni intelligence. In production, it would include personalized one-pagers for each attendee, real-time RSVP tracking, and post-event follow-up automation. Prepared by Abdullah Alkaabi · Strategic AI Advisor.</div>
+    </div>
+  `;
+
+  po.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+// ══════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(`page-${page}`).classList.add('active');
+  const tabs = {map:0, brief:1, event:2};
+  document.querySelectorAll('.nav-tab')[tabs[page]]?.classList.add('active');
+}
+
+// ══════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════
+renderTable();
+renderBriefList();
+renderEvents();
+</script>
+</body>
+</html>
